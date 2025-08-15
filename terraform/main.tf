@@ -2,7 +2,7 @@ provider "aws" {
   region = var.aws_region
 }
 
-data "aws_ami" "ubuntu" {
+data "aws_ami" "ubuntu-lts" {
   most_recent = true
 
   filter {
@@ -13,14 +13,9 @@ data "aws_ami" "ubuntu" {
   owners = ["099720109477"]
 }
 
-resource "aws_key_pair" "ssh-key" {
-  key_name   = "geeks-key"
-  public_key = file("~/.ssh/id_rsa.pub")
-}
-
-resource "aws_security_group" "task_ec2_sg" {
-  name        = "test_server_sg"
-  description = "Allow SSH"
+resource "aws_security_group" "terraform-sg" {
+  name        = "terraform-sg"
+  description = "Allow SSH and HTTP & HTTPS"
 
   ingress {
     description = "SSH access"
@@ -58,11 +53,11 @@ resource "aws_security_group" "task_ec2_sg" {
   }
 }
 
-resource "aws_instance" "task_ec2" {
-  ami                    = data.aws_ami.ubuntu.id
+resource "aws_instance" "terraform-ec2-instance" {
+  ami                    = data.aws_ami.ubuntu-lts.id
   instance_type          = var.instance_type
-  key_name               = aws_key_pair.ssh-key.key_name
-  vpc_security_group_ids = [aws_security_group.task_ec2_sg.id]
+  key_name               = var.key_name
+  vpc_security_group_ids = [aws_security_group.terraform-sg.id]
 
   tags = {
     Name = "terraform-instance"
